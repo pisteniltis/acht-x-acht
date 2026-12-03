@@ -32,7 +32,7 @@ interface GameSnapshot {
                 <button class="card foundation-slot" [class.red]="isRed(pile.suit)" [class.has-card]="pile.cards.length > 0"
                   type="button" [disabled]="autoPlaying" (click)="placeOnFoundation(pile)" (dragover)="allowDrop($event)" (drop)="dropOnFoundation(pile, $event)" [attr.aria-label]="'Ablage ' + pile.suit + (pile.cards.length ? ', oberste Karte ' + cardName(top(pile.cards)) : ', leer')">
                   @if (pile.cards.length) { <span class="corner top"><b>{{ rankLabel(top(pile.cards).rank) }}</b><i>{{ pile.suit }}</i></span><app-card-face [card]="top(pile.cards)" /><span class="corner bottom"><b>{{ rankLabel(top(pile.cards).rank) }}</b><i>{{ pile.suit }}</i></span> }
-                  @else { <span class="empty-suit">{{ pile.suit }}</span><span class="foundation-index">A</span> }
+                  @else { <span class="empty-suit">{{ pile.suit }}</span> }
                 </button>
               }
             </div>
@@ -68,7 +68,6 @@ interface GameSnapshot {
                 <button class="card waste-card" type="button" [draggable]="waste.length > 0 && !autoPlaying" [class.red]="visibleWaste && isRed(visibleWaste.suit)" [class.empty-pile]="waste.length === 0" [class.selected]="selectedSource === 'waste'" [disabled]="waste.length === 0 || autoPlaying"
                   (click)="selectWaste()" (dblclick)="autoMoveWaste()" (dragstart)="startDragWaste($event)" (dragend)="finishDrag()" aria-label="Oberste Abwurfkarte auswählen oder per Doppelklick ablegen">
                   @if (visibleWaste; as card) { <span class="corner top"><b>{{ rankLabel(card.rank) }}</b><i>{{ card.suit }}</i></span><app-card-face [card]="card" /><span class="corner bottom"><b>{{ rankLabel(card.rank) }}</b><i>{{ card.suit }}</i></span><span class="waste-count">{{ waste.length }}</span> }
-                  @else { <span class="empty-caption">—</span> }
                 </button>
               </div>
             </div>
