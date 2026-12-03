@@ -47,3 +47,37 @@
 .stock-stack.has-stock::before { transform:translate(5px,5px); }
 .stock-stack.has-stock::after { transform:translate(2px,2px); }
 .stock-stack .stock-card { position:relative; z-index:1; }
+.game-shell { --card-width:78px; --card-height:119px; --card-step:29px; --grid-gap:8px; --stack-offset:5px; }
+.game-layout { grid-template-columns:repeat(9,var(--card-width)); gap:var(--grid-gap); }
+.foundation-row,.tableau { grid-template-columns:repeat(8,var(--card-width)); gap:var(--grid-gap); }
+.card,.stock-card,.waste-card,.foundation-slot,.tableau-card { width:var(--card-width); height:var(--card-height); }
+.column { display:flex; flex-direction:column; width:var(--card-width); min-width:var(--card-width); height:auto; min-height:calc(var(--card-height) + var(--card-step) + var(--card-step) + var(--card-step) + var(--card-step) + var(--card-step) + var(--card-step) + var(--card-step)); }
+.tableau-card { position:relative; left:auto; top:auto; flex:none; margin-bottom:calc(var(--card-step) - var(--card-height)); }
+.tableau-card:last-child { margin-bottom:0; }
+.empty-column { width:var(--card-width); height:var(--card-height); }
+.stock-stack,.waste-stack { width:var(--card-width); height:var(--card-height); }
+.stock-stack.has-stock::before,.waste-stack.has-discard::before { transform:translate(var(--stack-offset),var(--stack-offset)); }
+.stock-stack.has-stock::after,.waste-stack.has-discard::after { transform:translate(2px,2px); }
+@media (orientation:landscape) and (max-height:500px) {
+  .game-shell { --card-width:clamp(36px,5.5vw,46px); --card-height:clamp(54px,16vh,68px); --card-step:clamp(11px,3.8vh,15px); --grid-gap:clamp(4px,.7vw,6px); --stack-offset:3px; padding:4px 8px 6px; max-width:none; }
+  .topbar { height:29px; padding-bottom:4px; }
+  .intro { padding:5px 0 7px; }
+  .eyebrow,.title-row p,.footer { display:none; }
+  .title-row h1 { margin:0; font-size:clamp(22px,6vh,28px); }
+  .score { padding:0; }.score>span { font-size:7px; margin-bottom:0; }.score strong { font-size:17px; }.score small { font-size:10px; }
+  .play-area { padding:4px 8px 3px; overflow:visible; }
+  .game-layout { margin:0 auto; }
+  .board-heading { margin-top:0; padding-bottom:3px; }
+  .board-heading .stack-label { min-height:12px; font-size:7px; letter-spacing:.08em; }
+  .board-note,.side-piles .stack-label { display:none; }
+  .foundation-row { margin-top:3px; }
+  .tableau { padding-top:3px; }
+  .column { min-height:calc(var(--card-height) + var(--card-step) + var(--card-step) + var(--card-step) + var(--card-step) + var(--card-step) + var(--card-step) + var(--card-step)); }
+  .side-piles { gap:8px; }.side-piles .stock-group,.side-piles .waste-group { gap:3px; }.side-piles .hint { font-size:6px; letter-spacing:.04em; }
+  .corner { left:3px; }.corner.top { top:3px; }.corner.bottom { right:3px; bottom:3px; }
+  .corner b { font-size:clamp(7px,1.8vh,9px); }.corner i { font-size:clamp(6px,1.5vh,8px); margin-top:1px; }
+  .back-pattern { inset:3px; }.back-pattern b { width:42%; height:42%; font-size:clamp(14px,3vw,20px); }
+  .stock-count { right:4px; bottom:4px; font-size:8px; }.waste-count { right:3px; bottom:14px; padding:1px 3px; font-size:7px; }
+  .empty-suit { font-size:clamp(14px,2.4vw,18px); }
+  .status-line { min-height:18px; margin-top:2px; font-size:8px; }
+}

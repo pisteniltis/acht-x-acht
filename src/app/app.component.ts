@@ -38,14 +38,14 @@ interface GameSnapshot {
             </div>
             <div class="tableau" role="group" aria-label="Acht Spalten mit je acht Karten">
               @for (column of columns; track $index; let col = $index) {
-                <div class="column" [style.height.px]="column.length > 7 ? (column.length - 1) * cardStep + 119 : 322" (dragover)="allowDrop($event)" (drop)="dropOnColumn(col, $event)" [attr.aria-label]="'Spalte ' + (col + 1)">
+                <div class="column" (dragover)="allowDrop($event)" (drop)="dropOnColumn(col, $event)" [attr.aria-label]="'Spalte ' + (col + 1)">
                   @if (column.length === 0) {
                     <button class="empty-column" type="button" [disabled]="autoPlaying" (click)="dropOnEmpty(col)" aria-label="Leere Spalte"></button>
                   }
                   @for (card of column; track card.id; let row = $index) {
                     <button class="card tableau-card" [class.red]="isRed(card.suit)" [class.available]="canSelectRun(col, row)" [class.selected]="selectedSource === 'column-' + col && selectedStart === row"
                       type="button" [draggable]="canSelectRun(col, row) && !autoPlaying" (click)="selectColumn(col, row)" (dblclick)="autoMoveFromColumn(col, row)" (dragstart)="startDragFromColumn(col, row, $event)" (dragend)="finishDrag()" [disabled]="!canSelectRun(col, row) || autoPlaying"
-                      [style.z-index]="row + 1" [style.top.px]="row * cardStep" [attr.data-card-id]="card.id" [attr.aria-label]="cardName(card) + (canSelectRun(col, row) ? ', bewegbar' : ', verdeckt durch Karten')">
+                      [style.z-index]="row + 1" [attr.data-card-id]="card.id" [attr.aria-label]="cardName(card) + (canSelectRun(col, row) ? ', bewegbar' : ', verdeckt durch Karten')">
                       <span class="corner top"><b>{{ rankLabel(card.rank) }}</b><i>{{ card.suit }}</i></span><app-card-face [card]="card" /><span class="corner bottom"><b>{{ rankLabel(card.rank) }}</b><i>{{ card.suit }}</i></span>
                     </button>
                   }
@@ -100,7 +100,6 @@ export class AppComponent {
   message = 'Wähle eine bewegliche Karte oder Folge aus einer Spalte.';
   showRules = false;
   won = false;
-  readonly cardStep = 29;
 
   constructor() { this.newGame(); }
 
@@ -213,27 +212,31 @@ export class AppComponent {
     this.clearDragImage();
     const sourceColumn = (event.currentTarget as HTMLElement | null)?.parentElement;
     if (!sourceColumn || !event.dataTransfer) return;
+    const sourceCards = run.map(card => sourceColumn.querySelector<HTMLElement>(`[data-card-id="${card.id}"]`));
+    const firstRect = sourceCards[0]?.getBoundingClientRect();
+    if (!firstRect) return;
+    const step = sourceCards[1] ? sourceCards[1].getBoundingClientRect().top - firstRect.top : 29;
     const ghost = document.createElement('div');
     ghost.setAttribute('aria-hidden', 'true');
     Object.assign(ghost.style, {
       position: 'fixed',
       left: '-10000px',
       top: '0',
-      width: '78px',
-      height: `${119 + (run.length - 1) * this.cardStep}px`,
+      width: `${firstRect.width}px`,
+      height: `${firstRect.height + (run.length - 1) * step}px`,
       pointerEvents: 'none'
     });
     run.forEach((card, index) => {
-      const sourceCard = sourceColumn.querySelector<HTMLElement>(`[data-card-id="${card.id}"]`);
+      const sourceCard = sourceCards[index];
       if (!sourceCard) return;
       const clone = sourceCard.cloneNode(true) as HTMLElement;
       clone.classList.remove('selected');
       Object.assign(clone.style, {
         position: 'absolute',
         left: '0',
-        top: `${index * this.cardStep}px`,
-        width: '78px',
-        height: '119px',
+        top: `${index * step}px`,
+        width: `${firstRect.width}px`,
+        height: `${firstRect.height}px`,
         zIndex: String(index + 1),
         transform: 'none'
       });
@@ -241,7 +244,7 @@ export class AppComponent {
     });
     document.body.appendChild(ghost);
     this.dragImage = ghost;
-    event.dataTransfer.setDragImage(ghost, 39, 18);
+    event.dataTransfer.setDragImage(ghost, firstRect.width / 2, step / 2);
   }
 
   private clearDragImage(): void {

@@ -17,3 +17,9 @@
 .jewel { fill:currentColor; stroke:#f5e5bb; stroke-width:.7; }
 .feather { fill:#7d8f6e; stroke:#4d6048; stroke-width:1; }
 .moustache { fill:#563d32; }
+@media (orientation:landscape) and (max-height:500px) {
+  .ace-pip { font-size:clamp(24px,9vh,34px); }
+  .pip { font-size:clamp(14px,4.6vh,18px); }
+  .pip.compact { font-size:clamp(12px,4vh,16px); }
+  .watermark { font-size:38px; }
+}
