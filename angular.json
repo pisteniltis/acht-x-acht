@@ -31,6 +31,9 @@
             "development": { "optimization": false, "sourceMap": true }
           },
           "defaultConfiguration": "production"
+        },
+        "deploy": {
+          "builder": "angular-cli-ghpages:deploy"
         }
       }
     }
