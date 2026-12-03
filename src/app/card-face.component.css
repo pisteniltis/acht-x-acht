@@ -1,0 +1,19 @@
+:host { position:absolute; inset:0; z-index:1; display:block; color:inherit; pointer-events:none; overflow:hidden; border-radius:inherit; }
+.ace-pip { position:absolute; inset:0; display:grid; place-items:center; font-size:42px; line-height:1; }
+.pip { position:absolute; transform:translate(-50%,-50%); font-size:22px; line-height:1; }
+.pip.compact { font-size:18px; }
+.pip.inverted { transform:translate(-50%,-50%) rotate(180deg); }
+.court-art { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.art-frame { fill:none; stroke:currentColor; stroke-width:1; opacity:.2; }
+.watermark { fill:currentColor; opacity:.08; font-size:48px; font-family:Georgia,serif; }
+.hair { fill:#563d32; }
+.neck,.face { fill:#f0d7b6; stroke:#684f3e; stroke-width:.8; }
+.robe { fill:currentColor; opacity:.82; }
+.robe-detail { fill:#f4ead5; stroke:currentColor; stroke-width:.8; }
+.hair-line { fill:#674b38; }
+.face-detail,.shoulder-mark { fill:none; stroke:#5a4135; stroke-width:1.2; stroke-linecap:round; }
+.crown { fill:#d6b35f; stroke:#725a31; stroke-width:1; stroke-linejoin:round; }
+.crown-band { fill:#ead18b; stroke:#725a31; stroke-width:.8; }
+.jewel { fill:currentColor; stroke:#f5e5bb; stroke-width:.7; }
+.feather { fill:#7d8f6e; stroke:#4d6048; stroke-width:1; }
+.moustache { fill:#563d32; }
