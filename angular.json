@@ -11,6 +11,9 @@
       "architect": {
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "host": "0.0.0.0"
+          },
           "configurations": {
             "production": { "buildTarget": "acht-x-acht:build:production" },
             "development": { "buildTarget": "acht-x-acht:build:development" }

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, HostListener, inject, ViewChild } from '@angular/core';
 import { CardFaceComponent, type Card, type Suit } from './card-face.component';
 interface Foundation { suit: Suit; cards: Card[]; }
 interface GameSnapshot {
@@ -14,13 +14,16 @@ interface GameSnapshot {
   standalone: true,
   imports: [CardFaceComponent],
   template: `
-    <main class="game-shell">
+    <main class="game-shell" #gameShell>
       <header class="topbar">
         <a class="brand" href="#" aria-label="Acht x Acht Startseite"><span class="brand-mark">8</span><span>ACHT <i>×</i> ACHT</span></a>
         <span class="edition"></span>
         <button class="icon-button undo-button" type="button" title="Letzten Zug rückgängig machen" aria-label="Letzten Zug rückgängig machen" (click)="undo()" [disabled]="!canUndo || autoPlaying">↶</button>
         <button class="icon-button redo-button" type="button" title="Rückgängig gemachten Zug wiederherstellen" aria-label="Rückgängig gemachten Zug wiederherstellen" (click)="redo()" [disabled]="!canRedo || autoPlaying">↷</button>
         <div class="score"><span>ABGELEGT</span><strong>{{ movedCount }}<small> / 104</small></strong></div>
+        <button class="icon-button fullscreen-button" type="button" [attr.title]="isFullscreen ? 'Vollbild verlassen' : 'Vollbildmodus'" [attr.aria-label]="isFullscreen ? 'Vollbild verlassen' : 'Vollbildmodus aktivieren'" (click)="toggleFullscreen()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5" /></svg>
+        </button>
         <button class="icon-button" type="button" title="Neues Spiel" aria-label="Neues Spiel" (click)="newGame()">↻</button>
       </header>
 
@@ -84,6 +87,8 @@ interface GameSnapshot {
   styleUrl: './app.component.css'
 })
 export class AppComponent {
+  private readonly cdr = inject(ChangeDetectorRef);
+  @ViewChild('gameShell') private gameShellRef?: ElementRef<HTMLElement>;
   readonly suits: Suit[] = ['♠', '♥', '♦', '♣'];
   columns: Card[][] = [];
   foundations: Foundation[] = [];
@@ -96,6 +101,7 @@ export class AppComponent {
   private redoHistory: GameSnapshot[] = [];
   private dragImage: HTMLElement | null = null;
   autoPlaying = false;
+  isFullscreen = false;
   private autoRunId = 0;
   message = 'Wähle eine bewegliche Karte oder Folge aus einer Spalte.';
   showRules = false;
@@ -107,6 +113,25 @@ export class AppComponent {
   get visibleWaste(): Card | null { return this.waste.at(-1) ?? null; }
   get canUndo(): boolean { return this.history.length > 0; }
   get canRedo(): boolean { return this.redoHistory.length > 0; }
+
+  toggleFullscreen(): void {
+    const element = this.gameShellRef?.nativeElement;
+    const request = document.fullscreenElement ? document.exitFullscreen() : element?.requestFullscreen();
+    if (!request) {
+      this.message = 'Der Vollbildmodus wird von diesem Browser nicht unterstützt.';
+      return;
+    }
+    void request.catch(() => {
+      this.message = 'Der Vollbildmodus konnte nicht gestartet werden.';
+      this.cdr.markForCheck();
+    });
+  }
+
+  @HostListener('document:fullscreenchange')
+  onFullscreenChange(): void {
+    this.isFullscreen = document.fullscreenElement === this.gameShellRef?.nativeElement;
+    this.cdr.markForCheck();
+  }
 
   newGame(): void {
     this.autoRunId++;
@@ -399,6 +424,7 @@ export class AppComponent {
   private async settleAutomaticCards(): Promise<void> {
     const runId = ++this.autoRunId;
     this.autoPlaying = true;
+    this.cdr.markForCheck();
     let autoCount = 0;
     try {
       while (true) {
@@ -412,7 +438,7 @@ export class AppComponent {
           candidate = { card: this.visibleWaste, column: null };
         }
         if (!candidate) break;
-        if (autoCount > 0) await new Promise<void>(resolve => setTimeout(resolve, 420));
+        if (autoCount > 0) await new Promise<void>(resolve => setTimeout(resolve, 250));
         if (runId !== this.autoRunId) return;
         const foundation = this.foundationFor(candidate.card);
         if (!foundation) continue;
@@ -421,13 +447,17 @@ export class AppComponent {
         else this.columns[candidate.column].pop();
         autoCount++;
         this.message = `${this.cardName(candidate.card)} automatisch abgelegt.`;
+        this.cdr.markForCheck();
       }
       this.won = this.movedCount === 104;
       if (autoCount > 0) this.message = this.won
         ? 'Gewonnen! Alle 104 Karten sind ordentlich abgelegt.'
         : `${autoCount} ${autoCount === 1 ? 'Karte wurde' : 'Karten wurden'} automatisch abgelegt.`;
     } finally {
-      if (runId === this.autoRunId) this.autoPlaying = false;
+      if (runId === this.autoRunId) {
+        this.autoPlaying = false;
+        this.cdr.markForCheck();
+      }
     }
   }
 

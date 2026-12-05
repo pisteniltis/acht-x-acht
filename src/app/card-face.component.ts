@@ -15,7 +15,7 @@ const PIPS: Record<number, PipPosition[]> = {
   7: makePips([[29, 30], [71, 30], [29, 50], [50, 40], [71, 50], [29, 70], [71, 70]]),
   8: makePips([[29, 30], [71, 30], [29, 43], [71, 43], [29, 57], [71, 57], [29, 70], [71, 70]]),
   9: makePips([[29, 30], [50, 30], [71, 30], [29, 50], [50, 50], [71, 50], [29, 70], [50, 70], [71, 70]]),
-  10: makePips([[29, 29], [71, 29], [29, 39], [71, 39], [29, 50], [71, 50], [29, 61], [71, 61], [29, 71], [71, 71]])
+  10: makePips([[29, 24], [71, 24], [29, 37], [71, 37], [29, 50], [71, 50], [29, 63], [71, 63], [29, 76], [71, 76]])
 };
 
 @Component({
@@ -54,7 +54,7 @@ const PIPS: Record<number, PipPosition[]> = {
       <span class="ace-pip">{{ card.suit }}</span>
     } @else {
       @for (pip of pips(card.rank); track $index) {
-        <span class="pip" [class.compact]="card.rank >= 7" [class.inverted]="pip.flip" [style.left.%]="pip.x" [style.top.%]="pip.y">{{ card.suit }}</span>
+        <span class="pip" [class.compact]="card.rank >= 7" [class.ten]="card.rank === 10" [class.inverted]="pip.flip" [style.left.%]="pip.x" [style.top.%]="pip.y">{{ card.suit }}</span>
       }
     }
   `,
