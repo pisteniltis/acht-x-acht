@@ -303,6 +303,13 @@ export class AppComponent {
     if (this.gameRecorded && number === this.gameNumber) return;
     if (!number) return;
     if (result === 'abgebrochen' && !hasBeenPlayed) return;
+    if (result === 'gewonnen' && this.statistics.log.some(entry => entry.gameNumber === number && entry.result === 'gewonnen')) {
+      if (number === this.gameNumber) {
+        this.gameRecorded = true;
+        this.persistGame();
+      }
+      return;
+    }
     this.statistics.log.push({ gameNumber: number, result, timestamp: Date.now() });
     this.statistics.streakResult = result;
     this.statistics.streakCount = this.getStreakCount(this.statistics.log, result);
