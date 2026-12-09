@@ -7,7 +7,20 @@ interface GameSnapshot {
   stock: Card[];
   waste: Card[];
   recycleCount: number;
+  manualMoves?: number;
 }
+interface SavedGame {
+  gameNumber: number;
+  snapshot: GameSnapshot;
+  history: GameSnapshot[];
+  redoHistory: GameSnapshot[];
+  gameRecorded?: boolean;
+  hasBeenPlayed?: boolean;
+  hasPlayedManually?: boolean;
+}
+type GameResult = 'gewonnen' | 'abgebrochen';
+interface GameLogEntry { gameNumber: number; result: GameResult; timestamp: number; }
+interface GameStatistics { log: GameLogEntry[]; streakResult: GameResult | null; streakCount: number; }
 
 @Component({
   selector: 'app-root',
@@ -17,14 +30,15 @@ interface GameSnapshot {
     <main class="game-shell" #gameShell>
       <header class="topbar">
         <a class="brand" href="#" aria-label="Acht x Acht Startseite"><span class="brand-mark">8</span><span>ACHT <i>×</i> ACHT</span></a>
-        <span class="edition"></span>
+        <span class="edition">SPIEL {{ gameNumber }}</span>
         <button class="icon-button undo-button" type="button" title="Letzten Zug rückgängig machen" aria-label="Letzten Zug rückgängig machen" (click)="undo()" [disabled]="!canUndo || autoPlaying">↶</button>
         <button class="icon-button redo-button" type="button" title="Rückgängig gemachten Zug wiederherstellen" aria-label="Rückgängig gemachten Zug wiederherstellen" (click)="redo()" [disabled]="!canRedo || autoPlaying">↷</button>
         <div class="score"><span>ABGELEGT</span><strong>{{ movedCount }}<small> / 104</small></strong></div>
         <button class="icon-button fullscreen-button" type="button" [attr.title]="isFullscreen ? 'Vollbild verlassen' : 'Vollbildmodus'" [attr.aria-label]="isFullscreen ? 'Vollbild verlassen' : 'Vollbildmodus aktivieren'" (click)="toggleFullscreen()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5" /></svg>
         </button>
-        <button class="icon-button" type="button" title="Neues Spiel" aria-label="Neues Spiel" (click)="newGame()">↻</button>
+        <button class="icon-button" type="button" title="Dieses Spiel neu starten" aria-label="Dieses Spiel neu starten" (click)="restartGame()">⟲</button>
+        <button class="icon-button" type="button" title="Zufälliges neues Spiel" aria-label="Zufälliges neues Spiel" (click)="newGame()">↻</button>
       </header>
 
       <section class="play-area" aria-label="Spielfeld">
@@ -76,9 +90,38 @@ interface GameSnapshot {
             </div>
           </aside>
         </div>
+        @if (won) {
+          <section class="win-banner" role="status" aria-live="polite">
+            <div class="win-sparkle" aria-hidden="true">✦</div>
+            <div><h2>Herzlichen Glückwunsch!</h2><p>Du hast alle 104 Karten abgelegt.</p></div>
+            <button type="button" class="new-game-button" (click)="newGame()">Neues Spiel starten</button>
+          </section>
+        }
       </section>
 
-      <footer class="footer"><span></span><button type="button" (click)="showRules = !showRules">{{ showRules ? 'REGELN SCHLIESSEN −' : 'SPIELREGELN +' }}</button></footer>
+      <footer class="footer"><button type="button" (click)="showStatistics = true">STATISTIK</button><button type="button" (click)="showRules = !showRules">{{ showRules ? 'REGELN SCHLIESSEN −' : 'SPIELREGELN +' }}</button></footer>
+      @if (showStatistics) {
+        <div class="statistics-backdrop" (click)="showStatistics = false">
+          <section class="statistics-dialog" role="dialog" aria-modal="true" aria-labelledby="statistics-title" (click)="$event.stopPropagation()">
+            <header class="statistics-header"><h2 id="statistics-title">Spielstatistik</h2><button type="button" class="statistics-close" aria-label="Statistik schließen" (click)="showStatistics = false">×</button></header>
+            <div class="statistics-summary">
+              <div><span>Aktuelle Serie</span><strong>{{ statistics.streakCount }} Spiele{{ statistics.streakResult ? ' ' + statistics.streakResult : '' }}</strong></div>
+              <div><span>Gewonnen</span><strong>{{ wonCount }}</strong></div>
+              <div><span>Abgebrochen</span><strong>{{ abandonedCount }}</strong></div>
+              <div><span>Gewinnrate</span><strong>{{ winRate }}%</strong></div>
+            </div>
+            <h3>Logbuch</h3>
+            @if (statistics.log.length) {
+              <ol class="statistics-log">
+                @for (entry of statistics.log.slice().reverse(); track $index) {
+                  <li><span>Du hast Spiel {{ entry.gameNumber }} {{ entry.result }}.</span><time>{{ formatLogDate(entry.timestamp) }}</time></li>
+                }
+              </ol>
+            } @else { <p class="statistics-empty">Noch keine Spiele abgeschlossen.</p> }
+            <button type="button" class="statistics-reset" (click)="resetStatistics()">Statistik zurücksetzen</button>
+          </section>
+        </div>
+      }
       @if (showRules) {
         <section class="rules"><h2>So funktioniert’s</h2><p>Alle Karten aus zwei Kartenspielen werden gemischt. 64 Karten liegen offen in acht Spalten; die übrigen 40 ziehst du einzeln nach. Die gezogenen Karten bilden einen Abwurfstapel: Wird seine oberste Karte gespielt, kommt die darunterliegende wieder zum Vorschein. Ist der Nachziehstapel leer, klicke darauf, um den Abwurfstapel in derselben Reihenfolge erneut durchzuziehen. Insgesamt sind drei Durchgänge möglich, der Abwurfstapel kann also zweimal umgedreht werden.</p><p>Karten und passende Folgen kannst du per Drag-and-drop ziehen oder durch Anklicken umlegen. In jeder Folge wechseln sich rote und schwarze Karten ab; der Rang sinkt jeweils um eins. Die unterste Karte der Folge muss auf die unterste Karte der Zielspalte passen: andere Kartenfarbe, genau ein Rang höher. Auf eine leere Spalte darf jede Karte samt passender Folge gelegt werden.</p><p>Auf den Ablagestapeln wird je Kartenzeichen — Pik, Herz, Karo oder Kreuz — vom Ass bis zum König aufgebaut. Asse werden automatisch abgelegt; sobald alle Karten der niedrigeren Ränge auf den Ablagestapeln liegen, folgen auch die freigespielten höheren Ränge automatisch. Ein Doppelklick legt eine Karte direkt ab, wenn sie passt. Schaffst du alle 104 Karten?</p></section>
       }
@@ -103,16 +146,26 @@ export class AppComponent {
   autoPlaying = false;
   isFullscreen = false;
   private autoRunId = 0;
+  private initialGame = true;
+  private gameRecorded = false;
+  private hasBeenPlayed = false;
   message = 'Wähle eine bewegliche Karte oder Folge aus einer Spalte.';
   showRules = false;
+  showStatistics = false;
+  statistics: GameStatistics = { log: [], streakResult: null, streakCount: 0 };
   won = false;
+  gameNumber = 0;
+  private randomState = 0;
 
-  constructor() { this.newGame(); }
+  constructor() { this.loadStatistics(); this.newGame(); }
 
   get movedCount(): number { return this.foundations.reduce((sum, pile) => sum + pile.cards.length, 0); }
   get visibleWaste(): Card | null { return this.waste.at(-1) ?? null; }
   get canUndo(): boolean { return this.history.length > 0; }
   get canRedo(): boolean { return this.redoHistory.length > 0; }
+  get wonCount(): number { return this.statistics.log.filter(entry => entry.result === 'gewonnen').length; }
+  get abandonedCount(): number { return this.statistics.log.filter(entry => entry.result === 'abgebrochen').length; }
+  get winRate(): number { const total = this.wonCount + this.abandonedCount; return total ? Math.round(this.wonCount / total * 100) : 0; }
 
   toggleFullscreen(): void {
     const element = this.gameShellRef?.nativeElement;
@@ -136,16 +189,163 @@ export class AppComponent {
   newGame(): void {
     this.autoRunId++;
     this.autoPlaying = false;
+    const url = new URL(window.location.href);
+    const rawNumber = url.searchParams.get('spiel');
+    const requestedNumber = rawNumber !== null && /^\d+$/.test(rawNumber) ? Number(rawNumber) : NaN;
+    const validRequestedNumber = Number.isSafeInteger(requestedNumber) && requestedNumber > 0 && requestedNumber <= 0x7fffffff;
+    const savedGame = this.readSavedGame();
+    if (!this.initialGame) this.recordGame('abgebrochen');
+    if (this.initialGame && savedGame && (!validRequestedNumber || requestedNumber === savedGame.gameNumber)) {
+      this.gameNumber = savedGame.gameNumber;
+      this.restoreSnapshot(savedGame.snapshot);
+      this.history = savedGame.history;
+      this.redoHistory = savedGame.redoHistory;
+      this.gameRecorded = savedGame.gameRecorded ?? this.movedCount === 104;
+      this.hasBeenPlayed = savedGame.hasBeenPlayed ?? savedGame.hasPlayedManually ?? (savedGame.snapshot.manualMoves ?? 0) > 0;
+      url.searchParams.set('spiel', String(this.gameNumber));
+      window.history.replaceState(null, '', url);
+      this.initialGame = false;
+      this.message = 'Letztes Spiel fortgesetzt.';
+      this.persistGame();
+      void this.settleAutomaticCards();
+      return;
+    }
+    if (this.initialGame && savedGame && validRequestedNumber && requestedNumber !== savedGame.gameNumber
+      && !savedGame.gameRecorded && savedGame.snapshot.foundations.reduce((sum, pile) => sum + pile.cards.length, 0) !== 104) {
+      this.recordGame('abgebrochen', savedGame.gameNumber, savedGame.hasBeenPlayed ?? savedGame.hasPlayedManually ?? (savedGame.snapshot.manualMoves ?? 0) > 0);
+    }
+    this.gameNumber = this.initialGame && validRequestedNumber
+      ? requestedNumber
+      : this.createDistinctGameNumber(this.gameNumber);
+    this.initialGame = false;
+    url.searchParams.set('spiel', String(this.gameNumber));
+    window.history.replaceState(null, '', url);
+    this.randomState = this.gameNumber >>> 0;
+    if (this.randomState === 0) this.randomState = 0x6d2b79f5;
     const deck: Card[] = [];
     let id = 0;
     for (let deckNo = 0; deckNo < 2; deckNo++) for (const suit of this.suits) for (let rank = 1; rank <= 13; rank++) deck.push({ id: id++, rank, suit });
-    for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+    for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(this.nextRandom() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
     this.columns = Array.from({ length: 8 }, (_, col) => deck.slice(col * 8, col * 8 + 8));
     this.stock = deck.slice(64);
     this.foundations = this.suits.flatMap(suit => [{ suit, cards: [] as Card[] }, { suit, cards: [] as Card[] }]);
     this.waste = []; this.recycleCount = 0; this.history = []; this.redoHistory = []; this.selectedSource = null; this.selectedStart = null; this.won = false;
+    this.hasBeenPlayed = false;
+    this.gameRecorded = false;
     this.message = 'Wähle eine bewegliche Karte oder Folge aus einer Spalte.';
+    this.persistGame();
     void this.settleAutomaticCards();
+  }
+
+  restartGame(): void {
+    try { localStorage.removeItem('acht-x-acht:saved-game'); } catch { /* local storage may be unavailable */ }
+    this.initialGame = true;
+    this.newGame();
+  }
+
+  private readSavedGame(): SavedGame | null {
+    try {
+      const raw = localStorage.getItem('acht-x-acht:saved-game');
+      if (!raw) return null;
+      const saved = JSON.parse(raw) as SavedGame;
+      if (!Number.isSafeInteger(saved.gameNumber) || saved.gameNumber <= 0 || saved.gameNumber > 0x7fffffff
+        || !this.isValidSnapshot(saved.snapshot)
+        || !Array.isArray(saved.history) || !saved.history.every(snapshot => this.isValidSnapshot(snapshot))
+        || !Array.isArray(saved.redoHistory) || !saved.redoHistory.every(snapshot => this.isValidSnapshot(snapshot))) return null;
+      return saved;
+    } catch { return null; }
+  }
+
+  private isValidSnapshot(value: unknown): value is GameSnapshot {
+    if (!value || typeof value !== 'object') return false;
+    const snapshot = value as GameSnapshot;
+    const validCard = (card: Card) => card && Number.isInteger(card.id) && Number.isInteger(card.rank)
+      && card.rank >= 1 && card.rank <= 13 && this.suits.includes(card.suit);
+    return Array.isArray(snapshot.columns) && snapshot.columns.length === 8
+      && snapshot.columns.every(column => Array.isArray(column) && column.every(validCard))
+      && Array.isArray(snapshot.foundations) && snapshot.foundations.length === 8
+      && snapshot.foundations.every(pile => this.suits.includes(pile.suit) && Array.isArray(pile.cards) && pile.cards.every(validCard))
+      && Array.isArray(snapshot.stock) && snapshot.stock.every(validCard)
+      && Array.isArray(snapshot.waste) && snapshot.waste.every(validCard)
+      && Number.isInteger(snapshot.recycleCount) && snapshot.recycleCount >= 0 && snapshot.recycleCount <= 2
+      && (snapshot.manualMoves === undefined || (Number.isInteger(snapshot.manualMoves) && snapshot.manualMoves >= 0));
+  }
+
+  private persistGame(): void {
+    try {
+      localStorage.setItem('acht-x-acht:saved-game', JSON.stringify({
+        gameNumber: this.gameNumber,
+        snapshot: this.captureSnapshot(),
+        history: this.history,
+        redoHistory: this.redoHistory,
+        gameRecorded: this.gameRecorded,
+        hasBeenPlayed: this.hasBeenPlayed
+      } satisfies SavedGame));
+    } catch { /* local storage may be unavailable or full */ }
+  }
+
+  private loadStatistics(): void {
+    try {
+      const saved = JSON.parse(localStorage.getItem('acht-x-acht:statistics') ?? 'null') as GameStatistics | null;
+      if (saved && Array.isArray(saved.log) && saved.log.every(entry => Number.isSafeInteger(entry.gameNumber)
+        && (entry.result === 'gewonnen' || entry.result === 'abgebrochen') && Number.isFinite(entry.timestamp))) {
+        const latest = saved.log.at(-1);
+        this.statistics = {
+          log: saved.log,
+          streakResult: latest?.result ?? null,
+          streakCount: latest ? this.getStreakCount(saved.log, latest.result) : 0
+        };
+      }
+    } catch { /* local storage may be unavailable or contain invalid data */ }
+  }
+
+  private recordGame(result: GameResult, number = this.gameNumber, hasBeenPlayed = this.hasBeenPlayed): void {
+    if (this.gameRecorded && number === this.gameNumber) return;
+    if (!number) return;
+    if (result === 'abgebrochen' && !hasBeenPlayed) return;
+    this.statistics.log.push({ gameNumber: number, result, timestamp: Date.now() });
+    this.statistics.streakResult = result;
+    this.statistics.streakCount = this.getStreakCount(this.statistics.log, result);
+    try { localStorage.setItem('acht-x-acht:statistics', JSON.stringify(this.statistics)); } catch { /* local storage may be unavailable or full */ }
+    if (number === this.gameNumber) {
+      this.gameRecorded = true;
+      this.persistGame();
+    }
+  }
+
+  private getStreakCount(log: GameLogEntry[], result: GameResult): number {
+    let count = 0;
+    for (let index = log.length - 1; index >= 0 && log[index].result === result; index--) count++;
+    return count;
+  }
+
+  formatLogDate(timestamp: number): string {
+    return new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' }).format(timestamp);
+  }
+
+  resetStatistics(): void {
+    this.statistics = { log: [], streakResult: null, streakCount: 0 };
+    try { localStorage.removeItem('acht-x-acht:statistics'); } catch { /* local storage may be unavailable */ }
+  }
+
+  private createGameNumber(): number {
+    const values = new Uint32Array(1);
+    if (globalThis.crypto?.getRandomValues) globalThis.crypto.getRandomValues(values);
+    else values[0] = Math.floor(Math.random() * 0xffffffff);
+    return (values[0] % 0x7fffffff) + 1;
+  }
+
+  private createDistinctGameNumber(previousNumber: number): number {
+    const number = this.createGameNumber();
+    return number === previousNumber ? (number % 0x7fffffff) + 1 : number;
+  }
+
+  private nextRandom(): number {
+    this.randomState = (this.randomState + 0x6d2b79f5) | 0;
+    let value = this.randomState;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
   }
 
   draw(): void {
@@ -158,12 +358,17 @@ export class AppComponent {
       this.stock = this.waste.splice(0).reverse();
       this.recycleCount++;
       this.message = `Abwurfstapel ohne Reihenfolgewechsel zurückgelegt. ${count} Karten liegen im ${this.recycleCount + 1}. Durchgang bereit.`;
+      this.persistGame();
       return;
     }
     this.saveHistory();
     const card = this.stock.pop();
-    if (card) this.waste.push(card);
+    if (card) {
+      this.waste.push(card);
+      this.hasBeenPlayed = true;
+    }
     this.message = card ? `${this.cardName(card)} aufgedeckt. Lege sie passend ab.` : '';
+    this.persistGame();
     void this.settleAutomaticCards();
   }
 
@@ -174,6 +379,7 @@ export class AppComponent {
     this.redoHistory.push(this.captureSnapshot());
     this.restoreSnapshot(snapshot);
     this.message = 'Letzten Spielzug rückgängig gemacht.';
+    this.persistGame();
   }
 
   redo(): void {
@@ -183,6 +389,7 @@ export class AppComponent {
     this.history.push(this.captureSnapshot());
     this.restoreSnapshot(snapshot);
     this.message = 'Spielzug wiederhergestellt.';
+    this.persistGame();
   }
 
   private restoreSnapshot(snapshot: GameSnapshot): void {
@@ -339,8 +546,10 @@ export class AppComponent {
     this.saveHistory();
     this.removeSelectedCards();
     this.columns[col].push(...run);
+    this.hasBeenPlayed = true;
     this.selectedSource = null; this.selectedStart = null;
     this.message = `${run.length} ${run.length === 1 ? 'Karte' : 'Karten'} auf leere Spalte gelegt.`;
+    this.persistGame();
     void this.settleAutomaticCards();
   }
 
@@ -355,8 +564,10 @@ export class AppComponent {
     this.saveHistory();
     this.removeSelectedCards();
     this.columns[col].push(...run);
+    this.hasBeenPlayed = true;
     this.selectedSource = null; this.selectedStart = null;
     this.message = `${run.length} ${run.length === 1 ? 'Karte' : 'Karten'} passend angelegt.`;
+    this.persistGame();
     void this.settleAutomaticCards();
   }
 
@@ -385,9 +596,12 @@ export class AppComponent {
     this.saveHistory();
     pile.cards.push(card);
     this.removeSelectedCards();
+    this.hasBeenPlayed = true;
     this.selectedSource = null; this.selectedStart = null;
     this.won = this.movedCount === 104;
     this.message = this.won ? 'Gewonnen! Alle 104 Karten sind ordentlich abgelegt.' : `${this.cardName(card)} abgelegt. Weiter so.`;
+    if (this.won) this.recordGame('gewonnen');
+    this.persistGame();
     void this.settleAutomaticCards();
   }
 
@@ -414,10 +628,13 @@ export class AppComponent {
     pile.cards.push(card);
     if (source === 'waste') this.waste.pop();
     else this.columns[Number(source.slice(7))].pop();
+    this.hasBeenPlayed = true;
     this.selectedSource = null;
     this.selectedStart = null;
     this.won = this.movedCount === 104;
     this.message = this.won ? 'Gewonnen! Alle 104 Karten sind ordentlich abgelegt.' : `${this.cardName(card)} automatisch abgelegt.`;
+    if (this.won) this.recordGame('gewonnen');
+    this.persistGame();
     void this.settleAutomaticCards();
   }
 
@@ -450,12 +667,14 @@ export class AppComponent {
         this.cdr.markForCheck();
       }
       this.won = this.movedCount === 104;
+      if (this.won) this.recordGame('gewonnen');
       if (autoCount > 0) this.message = this.won
         ? 'Gewonnen! Alle 104 Karten sind ordentlich abgelegt.'
         : `${autoCount} ${autoCount === 1 ? 'Karte wurde' : 'Karten wurden'} automatisch abgelegt.`;
     } finally {
       if (runId === this.autoRunId) {
         this.autoPlaying = false;
+        this.persistGame();
         this.cdr.markForCheck();
       }
     }
