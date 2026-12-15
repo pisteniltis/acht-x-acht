@@ -529,7 +529,18 @@ export class AppComponent {
     if (!this.canSelectRun(col, row)) return;
     const source = `column-${col}`;
     if (this.selectedSource === source && this.selectedStart === row) { this.selectedSource = null; this.selectedStart = null; this.message = 'Auswahl aufgehoben.'; return; }
-    if (this.selectedSource && this.selectedSource !== source && row === this.columns[col].length - 1) { this.moveToColumn(col); return; }
+    if (this.selectedSource && this.selectedSource !== source && row === this.columns[col].length - 1) {
+      this.moveToColumn(col);
+      // If the clicked card was not a legal destination, make it the new
+      // selection so the player can continue by clicking a matching pile.
+      if (this.selectedSource) {
+        this.selectedSource = source;
+        this.selectedStart = row;
+        const runLength = this.columns[col].length - row;
+        this.message = `${this.cardName(this.columns[col][row])}${runLength > 1 ? ` und ${runLength - 1} weitere Karten` : ''} ausgewählt. Lege passend auf eine Spalte oder Ablage.`;
+      }
+      return;
+    }
     this.selectedSource = source; this.selectedStart = row;
     const runLength = this.columns[col].length - row;
     this.message = `${this.cardName(this.columns[col][row])}${runLength > 1 ? ` und ${runLength - 1} weitere Karten` : ''} ausgewählt. Lege passend auf eine Spalte oder Ablage.`;
