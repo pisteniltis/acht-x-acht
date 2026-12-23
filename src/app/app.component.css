@@ -124,3 +124,11 @@
 .fullscreen-button svg { display:block; width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .game-shell:fullscreen { width:100vw; max-width:none; min-height:100vh; box-sizing:border-box; overflow:auto; background:radial-gradient(ellipse at 50% -20%,#26523f 0,#17382f 42%,#102b24 82%); }
 .game-shell:fullscreen::backdrop { background:#102b24; }
+@media (orientation:landscape) and (max-height:500px) {
+  .game-shell { --card-step:clamp(15px,4.6vh,20px); }
+  .corner { flex-direction:row; gap:2px; left:3px; line-height:1; }
+  .corner.top { top:2px; }
+  .corner.bottom { left:auto; right:3px; bottom:2px; }
+  .corner b { font-size:clamp(11px,3.3vh,16px); }
+  .corner i { font-size:clamp(10px,2.9vh,14px); margin:0; }
+}

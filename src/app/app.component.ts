@@ -29,12 +29,12 @@ interface GameStatistics { log: GameLogEntry[]; streakResult: GameResult | null;
   template: `
     <main class="game-shell" #gameShell>
       <header class="topbar">
-        <a class="brand" href="#" aria-label="Acht x Acht Startseite"><span class="brand-mark">8</span><span>ACHT <i>×</i> ACHT</span></a>
+        <a class="brand" href="#" aria-label="Acht x Acht Startseite"><span style="padding: 0 0 2px 2px" class="brand-mark">8</span><span>ACHT <i>×</i> ACHT</span></a>
         <span class="edition">SPIEL {{ gameNumber }}</span>
         <button class="icon-button undo-button" type="button" title="Letzten Zug rückgängig machen" aria-label="Letzten Zug rückgängig machen" (click)="undo()" [disabled]="!canUndo || autoPlaying">↶</button>
         <button class="icon-button redo-button" type="button" title="Rückgängig gemachten Zug wiederherstellen" aria-label="Rückgängig gemachten Zug wiederherstellen" (click)="redo()" [disabled]="!canRedo || autoPlaying">↷</button>
         <div class="score"><span>ABGELEGT</span><strong>{{ movedCount }}<small> / 104</small></strong></div>
-        <button class="icon-button fullscreen-button" type="button" [attr.title]="isFullscreen ? 'Vollbild verlassen' : 'Vollbildmodus'" [attr.aria-label]="isFullscreen ? 'Vollbild verlassen' : 'Vollbildmodus aktivieren'" (click)="toggleFullscreen()">
+        <button style="padding-left: 8px" class="icon-button fullscreen-button" type="button" [attr.title]="isFullscreen ? 'Vollbild verlassen' : 'Vollbildmodus'" [attr.aria-label]="isFullscreen ? 'Vollbild verlassen' : 'Vollbildmodus aktivieren'" (click)="toggleFullscreen()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5" /></svg>
         </button>
         <button class="icon-button" type="button" title="Dieses Spiel neu starten" aria-label="Dieses Spiel neu starten" (click)="restartGame()">⟲</button>
@@ -187,6 +187,8 @@ export class AppComponent {
   }
 
   newGame(): void {
+    if (!this.initialGame && this.hasBeenPlayed && !this.won
+      && !window.confirm('Möchtest du das laufende Spiel abbrechen und ein neues Spiel starten?')) return;
     this.autoRunId++;
     this.autoPlaying = false;
     const url = new URL(window.location.href);
@@ -331,6 +333,7 @@ export class AppComponent {
   }
 
   resetStatistics(): void {
+    if (!window.confirm('Möchtest du die gesamte Statistik und das Logbuch wirklich zurücksetzen?')) return;
     this.statistics = { log: [], streakResult: null, streakCount: 0 };
     try { localStorage.removeItem('acht-x-acht:statistics'); } catch { /* local storage may be unavailable */ }
   }
