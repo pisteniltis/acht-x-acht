@@ -48,7 +48,7 @@ interface GameStatistics { log: GameLogEntry[]; streakResult: GameResult | null;
               @for (pile of foundations; track $index) {
                 <button class="card foundation-slot" [class.red]="isRed(pile.suit)" [class.has-card]="pile.cards.length > 0"
                   type="button" [disabled]="autoPlaying" (click)="placeOnFoundation(pile)" (dragover)="allowDrop($event)" (drop)="dropOnFoundation(pile, $event)" [attr.aria-label]="'Ablage ' + pile.suit + (pile.cards.length ? ', oberste Karte ' + cardName(top(pile.cards)) : ', leer')">
-                  @if (pile.cards.length) { <span class="corner top"><b>{{ rankLabel(top(pile.cards).rank) }}</b><i>{{ pile.suit }}</i></span><app-card-face [card]="top(pile.cards)" /><span class="corner bottom"><b>{{ rankLabel(top(pile.cards).rank) }}</b><i>{{ pile.suit }}</i></span> }
+                  @if (pile.cards.length) { <span class="corner top"><b>{{ rankLabel(top(pile.cards).rank) }}</b><i [class.club-suit]="pile.suit === '♣'">{{ pile.suit }}</i></span><app-card-face [card]="top(pile.cards)" /><span class="corner bottom"><b>{{ rankLabel(top(pile.cards).rank) }}</b><i [class.club-suit]="pile.suit === '♣'">{{ pile.suit }}</i></span> }
                   @else { <span class="empty-suit">{{ pile.suit }}</span> }
                 </button>
               }
@@ -63,7 +63,7 @@ interface GameStatistics { log: GameLogEntry[]; streakResult: GameResult | null;
                     <button class="card tableau-card" [class.red]="isRed(card.suit)" [class.available]="canSelectRun(col, row)" [class.selected]="selectedSource === 'column-' + col && selectedStart === row"
                       type="button" [draggable]="canSelectRun(col, row) && !autoPlaying" (click)="selectColumn(col, row)" (dblclick)="autoMoveFromColumn(col, row)" (dragstart)="startDragFromColumn(col, row, $event)" (dragend)="finishDrag()" [disabled]="!canSelectRun(col, row) || autoPlaying"
                       [style.z-index]="row + 1" [attr.data-card-id]="card.id" [attr.aria-label]="cardName(card) + (canSelectRun(col, row) ? ', bewegbar' : ', verdeckt durch Karten')">
-                      <span class="corner top"><b>{{ rankLabel(card.rank) }}</b><i>{{ card.suit }}</i></span><app-card-face [card]="card" /><span class="corner bottom"><b>{{ rankLabel(card.rank) }}</b><i>{{ card.suit }}</i></span>
+                      <span class="corner top"><b>{{ rankLabel(card.rank) }}</b><i [class.club-suit]="card.suit === '♣'">{{ card.suit }}</i></span><app-card-face [card]="card" /><span class="corner bottom"><b>{{ rankLabel(card.rank) }}</b><i [class.club-suit]="card.suit === '♣'">{{ card.suit }}</i></span>
                     </button>
                   }
                 </div>
@@ -84,7 +84,7 @@ interface GameStatistics { log: GameLogEntry[]; streakResult: GameResult | null;
               <div class="waste-stack" [class.has-discard]="waste.length > 1">
                 <button class="card waste-card" type="button" [draggable]="waste.length > 0 && !autoPlaying" [class.red]="visibleWaste && isRed(visibleWaste.suit)" [class.empty-pile]="waste.length === 0" [class.selected]="selectedSource === 'waste'" [disabled]="waste.length === 0 || autoPlaying"
                   (click)="selectWaste()" (dblclick)="autoMoveWaste()" (dragstart)="startDragWaste($event)" (dragend)="finishDrag()" aria-label="Oberste Abwurfkarte auswählen oder per Doppelklick ablegen">
-                  @if (visibleWaste; as card) { <span class="corner top"><b>{{ rankLabel(card.rank) }}</b><i>{{ card.suit }}</i></span><app-card-face [card]="card" /><span class="corner bottom"><b>{{ rankLabel(card.rank) }}</b><i>{{ card.suit }}</i></span><span class="waste-count">{{ waste.length }}</span> }
+                  @if (visibleWaste; as card) { <span class="corner top"><b>{{ rankLabel(card.rank) }}</b><i [class.club-suit]="card.suit === '♣'">{{ card.suit }}</i></span><app-card-face [card]="card" /><span class="corner bottom"><b>{{ rankLabel(card.rank) }}</b><i [class.club-suit]="card.suit === '♣'">{{ card.suit }}</i></span><span class="waste-count">{{ waste.length }}</span> }
                 </button>
               </div>
             </div>

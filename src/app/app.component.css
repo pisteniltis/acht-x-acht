@@ -60,6 +60,7 @@
 .waste-count { position:absolute; right:6px; bottom:22px; z-index:2; padding:2px 4px; border-radius:8px; background:#173a30d9; color:#f5f0e5; font-size:9px; line-height:1; }
 .center-suit { font-size:38px; line-height:1; }
 .corner i { font-size:14px; }
+.corner i.club-suit { font-weight:300; }
 .waste-card.empty-pile { background:#194032; border:1px dashed #7e9a86; box-shadow:none; color:#759082; }
 .corner { z-index:2; }
 .tableau-card.available,.waste-card:not(:disabled) { cursor:grab; }
@@ -86,7 +87,8 @@
   .game-shell { --card-width:clamp(40px,7.5vw,60px); --card-height:clamp(58px,18vh,76px); --card-step:clamp(12px,4.2vh,17px); --grid-gap:clamp(4px,.8vw,7px); --stack-offset:3px; padding:4px 8px 6px; max-width:none; }
   .topbar { height:29px; padding-bottom:4px; }
   .intro { padding:5px 0 7px; }
-  .eyebrow,.title-row p,.footer { display:none; }
+  .eyebrow,.title-row p { display:none; }
+  .footer { display:flex; padding:3px 2px 0; }
   .title-row h1 { margin:0; font-size:clamp(22px,6vh,28px); }
   .score { padding:0; }.score>span { font-size:7px; margin-bottom:0; }.score strong { font-size:17px; }.score small { font-size:10px; }
   .play-area { padding:4px 8px 3px; overflow:visible; }
@@ -120,6 +122,7 @@
   .topbar .score small { font-size:9px; }
   .play-area { grid-column:2; grid-row:1 / span 2; min-width:0; padding:4px; }
   .game-layout { margin:0; }
+  .footer { grid-column:1 / -1; grid-row:3; }
 }
 .fullscreen-button svg { display:block; width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .game-shell:fullscreen { width:100vw; max-width:none; min-height:100vh; box-sizing:border-box; overflow:auto; background:radial-gradient(ellipse at 50% -20%,#26523f 0,#17382f 42%,#102b24 82%); }
